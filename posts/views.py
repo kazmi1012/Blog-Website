@@ -1,0 +1,148 @@
+from pydoc import html
+
+from django.shortcuts import render
+from django.http import HttpResponse, HttpResponseNotFound, HttpResponseRedirect, Http404, request
+from django.urls import reverse
+from .models import post as Post,Tag
+from django.shortcuts import get_object_or_404
+from django.core.paginator import Paginator
+from .form import CommentForm
+from django.db.models import Q
+# Create your views here.
+
+# posts = [
+#     {
+#         "id": 1,
+#         "tittle": "BV ley garyo scam",
+#         "content": "lorem ipsum dolor sit amet, qua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+
+#     },
+
+#     {
+#         "id": 2,
+#         "tittle": "Bv ley garda bank freez vayo",
+#         "content": "lorem ipsum dolor sit amet, . Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+#     },
+#     {
+#         "id": 3,
+#         "tittle": "BV ley paisa nikalna diyeana",
+#         "content": "lorem ipsum dolor sit amet,. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+#     },
+# ]
+
+
+
+def home(request):
+    # html = " "
+    # for post in posts:
+        # html += f"<h1>{post['id']} - {post['tittle']}</h1><p>{post['content']}</p>"      this is the same as the code below but it is more readable and easier to understand
+                                                                                            #  and we use multi line string to use multiple lines of code
+    
+    #     html += f'''                                                
+    #         <div>
+    #         <a href="/post/{post['id']}/">
+    #         <h1>{post['id']} - {post['tittle']}</h1> </a>
+    #         <p>{post['content']}</p>
+    #         </div>
+        
+    # '''
+    # return HttpResponse(html)    this works for small projects but for large projects we use templates because it is more readable and easier to understand
+
+   
+    
+    
+    all_posts = Post.objects.all().order_by('-id')
+    paginator = Paginator(all_posts, 4)
+    page_number = request.GET.get('p', 1) 
+    page_obj = paginator.get_page(page_number)
+    # print(all_posts)
+    return render(request, 'posts/index.html', {"posts": page_obj, 'total': all_posts.count()})   # this is the same as the code above but it is more readable and easier to understand
+
+
+
+def post(request, id):
+    # valid_id = False
+
+    # for post in posts:
+    #     if post['id'] == int(id):
+    #         post_dict = post
+    #         valid_id = True 
+    #         break
+        
+        # if value.isdigit() and post['id'] == int(value):
+        #     post_dict = post
+        #     valid_id = True
+        #     break
+
+           ################ # (if we want to search by id and tittle both then we can use this code) #############
+
+        # if post['tittle'] == value:
+        #     post_dict = post
+        #     valid_id = True
+        #     break   
+
+    # if valid_id:
+
+        # html = f'''
+        # <div>
+
+        # <h1>{post_dict['tittle']}</h1>
+        # <p>{post_dict['contant']}</p>
+
+        # </div>      we are not using html here cause we are using templetes to render the html
+    
+        # '''
+
+
+        # try:
+        #     post = Post.objects.get(id=id)
+    
+        # except:
+        #     raise Http404()
+
+       
+        post = get_object_or_404(Post, id=id) ## THIS IS THE SHORTCUT OF TRY AND EXCEPT BLOCK BUT WE HAVE TO IMPORT IT FROM DJANGO.SHORTCUTS
+      
+            
+            
+        if request.method == 'POST':
+            form = CommentForm(request.POST)
+            if form.is_valid():
+                comment = form.save(commit=False)
+                comment.post = post
+                comment.user = request.user
+                comment.save()
+                posturl = reverse('post', args=[id])
+                return HttpResponseRedirect(posturl)
+        form = CommentForm()  
+       
+        return render(request, 'posts/post.html', {'post_dict': post, 'form': form, 'comments': post.comment_set.all()})
+# else:
+#     return HttpResponseNotFound("Post not found 404") 
+  
+
+def id_redirect(request, id):
+
+    url = reverse('post', args=[id])
+    # url = reverse('post', args=[value])
+    # return HttpResponseRedirect(/post/{id}/)   we dont use this because it is hard coded and if we change the url in the future we have to change it in all the places where we have used it
+    return HttpResponseRedirect(url)
+
+
+def Tags(request, id):
+     tag = Tag.objects.get(id=id)
+     return render(request, 'posts/tags.html', {'tags':tag.post_set.all()})
+
+def all_tags(request):
+     tag = Tag.objects.all()
+     return render(request, 'posts/all_tags.html', {'tags': tag})
+
+
+def search(request):
+    query = request.GET.get('query',None)
+    posts = Post.objects.filter(Q(post_title__icontains=query) | Q(post_content__icontains=query))
+    paginator = Paginator(posts, 4)
+    page_number = request.GET.get('p',1)
+    page_obj = paginator.get_page(page_number)
+
+    return render(request, 'posts/search.html', {'posts':page_obj, 'query':query, 'total': posts.count()})

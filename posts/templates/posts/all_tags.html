@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block body %}
+    <h1 class="text-center fs-1 fw-bold my-3">All Tags</h1>
+    <div class="d-flex justify-content-center align-items-center flex-wrap">
+        {% for tag in tags %}
+            <a href="{% url 'tag' tag.id %}" class="btn btn-dark text-light m-2">#{{ tag.name }}</a>
+        {% empty %}
+            <p class="text-body-secondary">No tags yet.</p>
+        {% endfor %}
+    </div>
+{% endblock body %}
