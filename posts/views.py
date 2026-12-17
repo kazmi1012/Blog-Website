@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404
 from django.core.paginator import Paginator
 from .form import CommentForm
 from django.db.models import Q
+from django.contrib.auth.views import redirect_to_login
 # Create your views here.
 
 # posts = [
@@ -106,6 +107,9 @@ def post(request, id):
             
             
         if request.method == 'POST':
+            # Only logged-in users can comment; send others to the login page
+            if not request.user.is_authenticated:
+                return redirect_to_login(request.get_full_path())
             form = CommentForm(request.POST)
             if form.is_valid():
                 comment = form.save(commit=False)
