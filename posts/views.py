@@ -107,7 +107,7 @@ def post(request, id):
             
             
         if request.method == 'POST':
-            # Only logged-in users can comment; send others to the login page
+            # if user is not logged in we send them to login page cause only logged in user can comment
             if not request.user.is_authenticated:
                 return redirect_to_login(request.get_full_path())
             form = CommentForm(request.POST)

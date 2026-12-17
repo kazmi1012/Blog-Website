@@ -5,6 +5,7 @@ from django.urls import reverse
 from .models import Comment, post as Post
 
 
+##### testing the comment part, user who is not logged in should not be able to comment
 class CommentTests(TestCase):
     def setUp(self):
         self.post = Post.objects.create(post_title='Hello', post_content='World')
