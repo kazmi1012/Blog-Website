@@ -9,6 +9,8 @@ from django.core.paginator import Paginator
 from .form import CommentForm
 from django.db.models import Q
 from django.contrib.auth.views import redirect_to_login
+from django.views.generic.list import ListView
+from django.views.generic.detail import DetailView
 # Create your views here.
 
 # posts = [
@@ -32,8 +34,8 @@ from django.contrib.auth.views import redirect_to_login
 # ]
 
 
-
-def home(request):
+####### Cause we  are using Class Base View (ListView)#######
+# def home(request):
     # html = " "
     # for post in posts:
         # html += f"<h1>{post['id']} - {post['tittle']}</h1><p>{post['content']}</p>"      this is the same as the code below but it is more readable and easier to understand
@@ -52,16 +54,22 @@ def home(request):
    
     
     
-    all_posts = Post.objects.all().order_by('-id')
-    paginator = Paginator(all_posts, 4)
-    page_number = request.GET.get('p', 1) 
-    page_obj = paginator.get_page(page_number)
-    # print(all_posts)
-    return render(request, 'posts/index.html', {"posts": page_obj, 'total': all_posts.count()})   # this is the same as the code above but it is more readable and easier to understand
+    # all_posts = Post.objects.all().order_by('-id')
+    # paginator = Paginator(all_posts, 4)
+    # page_number = request.GET.get('p', 1) 
+    # page_obj = paginator.get_page(page_number)
+    # # print(all_posts)
+    # return render(request, 'posts/index.html', {"posts": page_obj, 'total': all_posts.count()})   # this is the same as the code above but it is more readable and easier to understand
 
+class HomeView(ListView):
+    model = Post
+    template_name ='posts/index.html'
+    context_object_name = 'posts'
+    paginate_by =4 
 
-
-def post(request, id):
+     
+########## cause we are using class base View (DetailView) #######
+# def post(request, id):
     # valid_id = False
 
     # for post in posts:
@@ -102,29 +110,52 @@ def post(request, id):
         #     raise Http404()
 
        
-        post = get_object_or_404(Post, id=id) ## THIS IS THE SHORTCUT OF TRY AND EXCEPT BLOCK BUT WE HAVE TO IMPORT IT FROM DJANGO.SHORTCUTS
+        # post = get_object_or_404(Post, id=id) ## THIS IS THE SHORTCUT OF TRY AND EXCEPT BLOCK BUT WE HAVE TO IMPORT IT FROM DJANGO.SHORTCUTS
       
             
             
-        if request.method == 'POST':
-            # if user is not logged in we send them to login page cause only logged in user can comment
-            if not request.user.is_authenticated:
-                return redirect_to_login(request.get_full_path())
-            form = CommentForm(request.POST)
-            if form.is_valid():
-                comment = form.save(commit=False)
-                comment.post = post
-                comment.user = request.user
-                comment.save()
-                posturl = reverse('post', args=[id])
-                return HttpResponseRedirect(posturl)
-        form = CommentForm()  
+#         if request.method == 'POST':
+#             # if user is not logged in we send them to login page cause only logged in user can comment
+#             if not request.user.is_authenticated:
+#                 return redirect_to_login(request.get_full_path())
+#             form = CommentForm(request.POST)
+#             if form.is_valid():
+#                 comment = form.save(commit=False)
+#                 comment.post = post
+#                 comment.user = request.user
+#                 comment.save()
+#                 posturl = reverse('post', args=[id])
+#                 return HttpResponseRedirect(posturl)
+#         form = CommentForm()  
        
-        return render(request, 'posts/post.html', {'post_dict': post, 'form': form, 'comments': post.comment_set.all()})
-# else:
+#         return render(request, 'posts/post.html', {'post_dict': post, 'form': form, 'comments': post.comment_set.all()})
+# # else:
 #     return HttpResponseNotFound("Post not found 404") 
   
 
+
+class PostView(DetailView):
+    model = Post
+    template_name = 'posts/post.html'
+    context_object_name = 'post_dict'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['form'] = CommentForm()
+        context['comments'] =self.object.comment_set.all()
+        return context
+
+    def post(self, request, pk):
+        self.object = self.get_object()
+        form = CommentForm(request.POST)
+        if form.is_valid:
+            comment= form.save(commit=False)
+            comment.post = self.object
+            comment.user = request.user
+            comment.save()
+            posturl = reverse('post', args=[self.object.id])
+            return HttpResponseRedirect(posturl)
+        
 def id_redirect(request, id):
 
     url = reverse('post', args=[id])
@@ -142,11 +173,30 @@ def all_tags(request):
      return render(request, 'posts/all_tags.html', {'tags': tag})
 
 
-def search(request):
-    query = request.GET.get('query',None)
-    posts = Post.objects.filter(Q(post_title__icontains=query) | Q(post_content__icontains=query))
-    paginator = Paginator(posts, 4)
-    page_number = request.GET.get('p',1)
-    page_obj = paginator.get_page(page_number)
+########## cause we are using class base View (ListView) #######
+# def search(request):
+#     query = request.GET.get('query',None)
+#     posts = Post.objects.filter(Q(post_title__icontains=query) | Q(post_content__icontains=query))
+#     paginator = Paginator(posts, 4)      /// we dont need to write all these code on clas base view paginated by =4 is enough but it has defult object which is "page_obj"
+#     page_number = request.GET.get('p',1)
+#     page_obj = paginator.get_page(page_number)
 
-    return render(request, 'posts/search.html', {'posts':page_obj, 'query':query, 'total': posts.count()})
+#     return render(request, 'posts/search.html', {'posts':page_obj, 'query':query, 'total': posts.count()})
+
+
+class SearchView(ListView):
+    model = Post
+    template_name = 'posts/search.html'
+    context_object_name ='posts'
+    paginate_by = 4
+
+    def get_queryset(self):
+        query = self.request.GET.get('query', None)
+        if query is not None:
+            posts = Post.objects.filter(Q(post_title__icontains=query) | Q(post_content__icontains=query))
+            return posts
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['query'] = self.request.GET.get('query')
+        return context

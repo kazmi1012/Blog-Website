@@ -44,24 +44,29 @@
             
         </div>
 
-        {% if total > 4 %}
+        {% if page_obj.paginator.count > 4 %}
             
             <div class="container d-flex justify-content-center">
                 <nav aria-label="Page navigation example">
                     <ul class="pagination">
 
-                        {% if posts.has_previous %}
-                            
-                            <li class="page-item"><a class="page-link" href="?p={{posts.previous_page_number}}">Previous</a></li>
-                            <li class="page-item"><a class="page-link" href="?p={{posts.previous_page_number}}">{{posts.previous_page_number}}</a></li>
+                        {# {% if page.has_previous %} #}   {#  using function class #}
+                             {#  ######### in class base view we use page instead of p####### #}
+                                 {# <li class="page-item"><a class="page-link" href="?p={{page_obj.previous_page_number}}&query={{query}}">Previous</a></li> #}
+                        
+                        {% if page_obj.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?page={{page_obj.previous_page_number}}">Previous</a></li>
+                            <li class="page-item"><a class="page-link" href="?page={{page_obj.previous_page_number}}">{{page_obj.previous_page_number}}</a></li>
 
                         {% endif %}
 
-                        <li class="page-item active"><a class="page-link" href="#">{{posts.number}}</a></li>
+                        <li class="page-item active"><a class="page-link" href="#">{{page_obj.number}}</a></li>
                 
-                        {% if posts.has_next %} 
-                            <li class="page-item"><a class="page-link" href="?p={{posts.next_page_number}}">{{posts.next_page_number}}</a></li>
-                            <li class="page-item"><a class="page-link" href="?p={{posts.next_page_number}}">Next</a></li>
+                        {# {% if posts.has_next %}  #}   {#  same as above case #}
+                        
+                        {% if page_obj.has_next %} 
+                            <li class="page-item"><a class="page-link" href="?page={{page_obj.next_page_number}}">{{page_obj.next_page_number}}</a></li>
+                            <li class="page-item"><a class="page-link" href="?page={{page_obj.next_page_number}}">Next</a></li>
                         {% endif %}
                     </ul>
                 </nav>
