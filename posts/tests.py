@@ -70,6 +70,22 @@ class PostListTests(TestCase):
         self.assertEqual(list(response.context['posts']), [])
 
 
+##### testing the author field of the post
+class AuthorTests(TestCase):
+    def test_user_posts_gives_only_their_posts(self):
+        alice = User.objects.create_user('alice', password='pass12345!')
+        post = Post.objects.create(post_title='Mine', post_content='x', author=alice)
+        Post.objects.create(post_title='No author', post_content='x')
+        self.assertEqual(list(alice.posts.all()), [post])
+
+    def test_post_stays_when_author_is_deleted(self):
+        alice = User.objects.create_user('alice', password='pass12345!')
+        post = Post.objects.create(post_title='Mine', post_content='x', author=alice)
+        alice.delete()
+        post.refresh_from_db()
+        self.assertIsNone(post.author)
+
+
 class TagTests(TestCase):
     def test_tag_page_shows_its_posts(self):
         tag = Tag.objects.create(name='python')

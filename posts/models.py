@@ -15,6 +15,12 @@ class Tag(models.Model):
 class post(models.Model):
     post_title = models.CharField(max_length=50)
     post_content = models.TextField()
+    ##### NEW: the user who wrote this post. One user can have many posts, but a post has only one author
+    ##### null=True: old posts have no author, so the database must allow it to be empty
+    ##### blank=True: same thing but for forms, so we can still save old posts in the admin page
+    ##### SET_NULL: if the user is deleted we keep the post and only make the author empty (CASCADE would delete the post too)
+    ##### related_name: lets us write user.posts.all() instead of user.post_set.all()
+    author = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='posts')
     published_date = models.DateTimeField(auto_now=True)
     tags = models.ManyToManyField(Tag)
     post_image = models.ImageField(upload_to= 'Post', default='Post/1.png')
