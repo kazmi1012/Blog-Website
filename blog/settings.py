@@ -41,7 +41,10 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'posts',
     'accounts',
-    
+    ##### NEW: for the REST API
+    'rest_framework',
+    'rest_framework.authtoken',  # makes the table which stores the login tokens
+    'api',
 ]
 
 MIDDLEWARE = [
@@ -142,3 +145,24 @@ LOGOUT_REDIRECT_URL = '/accounts/login/'
 ## Media store
 MEDIA_ROOT = BASE_DIR / 'Media'
 MEDIA_URL ='/Media/'
+
+
+##### NEW: settings for the REST API. These are the defaults for every API view
+REST_FRAMEWORK = {
+    # TokenAuthentication: for apps, they send the token in the header
+    # SessionAuthentication: so we can also use the API in the browser with our normal login
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    # anyone can read, only logged in users can write
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+    ],
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 10,
+    # only 5 login tries in a minute, so nobody can keep guessing passwords
+    'DEFAULT_THROTTLE_RATES': {
+        'login': '5/min',
+    },
+}

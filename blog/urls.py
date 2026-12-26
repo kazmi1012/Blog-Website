@@ -29,6 +29,7 @@ urlpatterns = [
     path('', include('posts.urls')),
     # path('<int:id>/', views.id_redirect),
     path('accounts/', include('accounts.urls')),
+    path('api/', include('api.urls')),  ##### NEW: all the API urls start with /api/
 
 
     # path('users/',include('django.contrib.auth.urls')) ###// maybe defult urls for login and logout 
