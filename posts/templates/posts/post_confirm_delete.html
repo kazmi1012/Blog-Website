@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+
+{% block body %}
+    <h1 class="my-3">Delete "{{ object.post_title }}"?</h1>
+    <p>This will also delete its comments. You can not undo this.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a href="{% url 'post' object.id %}" class="btn btn-dark">Cancel</a>
+    </form>
+{% endblock body %}

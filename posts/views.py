@@ -2,15 +2,17 @@ from pydoc import html
 
 from django.shortcuts import render
 from django.http import HttpResponse, HttpResponseNotFound, HttpResponseRedirect, Http404, request
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from .models import post as Post,Tag
 from django.shortcuts import get_object_or_404
 from django.core.paginator import Paginator
-from .form import CommentForm
+from .form import CommentForm, PostForm
 from django.db.models import Q
 from django.contrib.auth.views import redirect_to_login
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.views.generic.list import ListView
 from django.views.generic.detail import DetailView
+from django.views.generic.edit import CreateView, UpdateView, DeleteView
 # Create your views here.
 
 # posts = [
@@ -179,6 +181,43 @@ class PostView(DetailView):
         ##### a view must always return a response, so we show the page again with the errors
         return self.render_to_response(self.get_context_data(form=form))
         
+
+##### NEW: create, edit and delete posts #####
+
+##### edit and delete need the same check, so we write it once here and use it in both
+##### LoginRequiredMixin: not logged in users go to the login page
+##### UserPassesTestMixin: runs test_func, and if it is False the user gets a 403 (not allowed) page
+class AuthorRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return self.get_object().author == self.request.user
+
+
+##### the mixin must come before CreateView, so the login check runs first
+class PostCreateView(LoginRequiredMixin, CreateView):
+    model = Post
+    form_class = PostForm
+    template_name = 'posts/post_form.html'
+
+    ##### this runs when the form is valid. The author is not in the form, so we set it here before saving
+    def form_valid(self, form):
+        form.instance.author = self.request.user
+        return super().form_valid(form)
+
+
+class PostUpdateView(AuthorRequiredMixin, UpdateView):
+    model = Post
+    form_class = PostForm
+    template_name = 'posts/post_form.html'
+
+
+##### GET shows the "are you sure" page and POST deletes the post
+class PostDeleteView(AuthorRequiredMixin, DeleteView):
+    model = Post
+    template_name = 'posts/post_confirm_delete.html'
+    ##### reverse_lazy cause the urls are not loaded yet when Python reads this class
+    success_url = reverse_lazy('home')
+
+
 def id_redirect(request, id):
 
     url = reverse('post', args=[id])

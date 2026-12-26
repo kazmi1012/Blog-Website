@@ -114,6 +114,7 @@
                     
                     
                     {% else %}
+                        <a href="{% url 'post-create' %}" class="btn btn-dark m-2">New Post</a>
                         <h2 style='font-size:20px;margin:5px'>{{user}}</h2>
                         <form action="{% url 'auth-logout' %}" method="POST">
                             {% csrf_token %}

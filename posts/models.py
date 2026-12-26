@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.urls import reverse
 
 
 # Create your models here.
@@ -36,6 +37,10 @@ class post(models.Model):
 
     def __str__(self):
         return self.post_title
+
+    ##### NEW: tells Django the url of a post. CreateView and UpdateView go here after saving
+    def get_absolute_url(self):
+        return reverse('post', args=[self.id])
 
 
 class Comment(models.Model):

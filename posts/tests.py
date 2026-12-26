@@ -106,6 +106,73 @@ class PostDateTests(TestCase):
         self.assertGreater(post.updated_date, old_date)
 
 
+##### testing create, edit and delete. Only the author should be able to change a post
+class PostManageTests(TestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user('alice', password='pass12345!')
+        self.bob = User.objects.create_user('bob', password='pass12345!')
+        self.post = Post.objects.create(post_title='Original', post_content='x', author=self.alice)
+        self.create_url = reverse('post-create')
+        self.edit_url = reverse('post-edit', args=[self.post.id])
+        self.delete_url = reverse('post-delete', args=[self.post.id])
+        self.data = {'post_title': 'Changed', 'post_content': 'new text'}
+
+    def assert_post_not_changed(self):
+        self.post.refresh_from_db()  # this also fails if the post was deleted
+        self.assertEqual(self.post.post_title, 'Original')
+
+    def test_create_sets_logged_in_user_as_author(self):
+        self.client.force_login(self.bob)
+        # bob tries to send alice as the author, it should be ignored
+        response = self.client.post(self.create_url, {**self.data, 'author': self.alice.id})
+        new_post = Post.objects.get(post_title='Changed')
+        self.assertRedirects(response, reverse('post', args=[new_post.id]))
+        self.assertEqual(new_post.author, self.bob)
+
+    def test_anonymous_goes_to_login(self):
+        for url in [self.create_url, self.edit_url, self.delete_url]:
+            with self.subTest(url=url):
+                response = self.client.post(url, self.data)
+                self.assertRedirects(response, f"{reverse('login')}?next={url}")
+        self.assertEqual(Post.objects.count(), 1)
+        self.assert_post_not_changed()
+
+    def test_author_can_edit(self):
+        self.client.force_login(self.alice)
+        self.assertContains(self.client.get(self.edit_url), 'Edit Post')
+        self.assertRedirects(self.client.post(self.edit_url, self.data), reverse('post', args=[self.post.id]))
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.post_title, 'Changed')
+        self.assertEqual(self.post.author, self.alice)
+
+    def test_author_can_delete(self):
+        self.client.force_login(self.alice)
+        self.assertContains(self.client.get(self.delete_url), 'Original')
+        self.assertRedirects(self.client.post(self.delete_url), reverse('home'))
+        self.assertFalse(Post.objects.filter(id=self.post.id).exists())
+
+    def test_other_user_cannot_edit_or_delete(self):
+        self.client.force_login(self.bob)
+        for url in [self.edit_url, self.delete_url]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 403)
+                self.assertEqual(self.client.post(url, self.data).status_code, 403)
+        self.assert_post_not_changed()
+
+    def test_post_without_author_cannot_be_edited(self):
+        old_post = Post.objects.create(post_title='Old', post_content='x')
+        self.client.force_login(self.bob)
+        self.assertEqual(self.client.get(reverse('post-edit', args=[old_post.id])).status_code, 403)
+
+    def test_only_author_sees_edit_button(self):
+        url = reverse('post', args=[self.post.id])
+        self.assertNotContains(self.client.get(url), self.edit_url)
+        self.client.force_login(self.bob)
+        self.assertNotContains(self.client.get(url), self.edit_url)
+        self.client.force_login(self.alice)
+        self.assertContains(self.client.get(url), self.edit_url)
+
+
 class TagTests(TestCase):
     def test_tag_page_shows_its_posts(self):
         tag = Tag.objects.create(name='python')

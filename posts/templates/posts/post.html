@@ -7,6 +7,14 @@
             <img class="text-center" src="" />
                 <img src="{{post_dict.post_image.url}}" alt="">
                 <div class="h5 text-center text-body-secondary">{{post_dict.published_date}}</div>
+                {# NEW: author name, and edit/delete buttons only for the author #}
+                <div class="text-center text-body-secondary">By {{post_dict.author.username|default:'Unknown'}}</div>
+                {% if user.is_authenticated and post_dict.author == user %}
+                    <div class="d-flex justify-content-center">
+                        <a href="{% url 'post-edit' post_dict.id %}" class="btn btn-dark m-2">Edit</a>
+                        <a href="{% url 'post-delete' post_dict.id %}" class="btn btn-danger m-2">Delete</a>
+                    </div>
+                {% endif %}
     
                 <h1 class="text-center fs-1 fw-bold my-3">{{ post_dict.post_title|title }}</h1>
                 <div class="d-flex justify-content-center align-items-center flex-wrap ">
