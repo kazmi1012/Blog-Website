@@ -2,7 +2,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Comment, post as Post
+from .models import Comment, Tag, post as Post
 
 
 ##### testing the comment part, user who is not logged in should not be able to comment
@@ -11,6 +11,7 @@ class CommentTests(TestCase):
         self.post = Post.objects.create(post_title='Hello', post_content='World')
         self.url = reverse('post', args=[self.post.id])
 
+    ##### BUG FIX 1: this test was already here and it was failing before the fix
     def test_anonymous_comment_redirects_to_login(self):
         response = self.client.post(self.url, {'comment': 'hi'})
         self.assertEqual(response.status_code, 302)
@@ -26,3 +27,58 @@ class CommentTests(TestCase):
 
     def test_anyone_can_view_post(self):
         self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    ##### BUG FIX 2: empty comment should show an error, not crash
+    def test_empty_comment_shows_error(self):
+        user = User.objects.create_user('alice', password='pass12345!')
+        self.client.force_login(user)
+        response = self.client.post(self.url, {'comment': ''})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'This field is required.')
+        self.assertEqual(Comment.objects.count(), 0)
+
+    ##### BUG FIX 6: name of the user should show on the comment
+    def test_comment_shows_username(self):
+        user = User.objects.create_user('alice', password='pass12345!')
+        Comment.objects.create(comment='hi', post=self.post, user=user)
+        # we are not logged in here, so the name can only come from the comment
+        self.assertContains(self.client.get(self.url), 'alice')
+
+    def test_comment_without_user_shows_anonymous(self):
+        Comment.objects.create(comment='hi', post=self.post)
+        self.assertContains(self.client.get(self.url), 'Anonymous')
+
+
+class PostListTests(TestCase):
+    def setUp(self):
+        self.old = Post.objects.create(post_title='Old post', post_content='x')
+        self.new = Post.objects.create(post_title='New post', post_content='x')
+
+    ##### BUG FIX 5: newest post should be first
+    def test_home_shows_newest_first(self):
+        response = self.client.get(reverse('home'))
+        self.assertEqual(list(response.context['posts']), [self.new, self.old])
+
+    def test_search_finds_matching_posts(self):
+        response = self.client.get(reverse('search'), {'query': 'old'})
+        self.assertEqual(list(response.context['posts']), [self.old])
+
+    ##### BUG FIX 3: /search/ without a query should not crash
+    def test_search_without_query_does_not_crash(self):
+        response = self.client.get(reverse('search'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context['posts']), [])
+
+
+class TagTests(TestCase):
+    def test_tag_page_shows_its_posts(self):
+        tag = Tag.objects.create(name='python')
+        post = Post.objects.create(post_title='Tagged', post_content='x')
+        post.tags.add(tag)
+        response = self.client.get(reverse('tag', args=[tag.id]))
+        self.assertContains(response, 'Tagged')
+
+    ##### BUG FIX 4: a tag which does not exist should give 404, not 500
+    def test_missing_tag_gives_404(self):
+        response = self.client.get(reverse('tag', args=[999]))
+        self.assertEqual(response.status_code, 404)

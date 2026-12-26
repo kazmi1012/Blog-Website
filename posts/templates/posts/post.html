@@ -48,7 +48,10 @@
                         </div>
                         <div class="col-md-8">
                             <div class="card-body">
-                                <h5 class="card-title">{{comment.name}}</h5>
+                                {# BUG FIX 6: original code: <h5 class="card-title">{{comment.name}}</h5> #}
+                                {# Comment model has no 'name' field, and templates show nothing for a missing field, so the name was blank #}
+                                {# the name is in the linked user. Old comments can have no user, so for them we show Anonymous #}
+                                <h5 class="card-title">{{comment.user.username|default:'Anonymous'}}</h5>
                                 <p class="card-text">{{comment.comment}}</p>
                                 <p class="card-text"><small class="text-body-secondary">{{comment.published_date}}</small></p> 
                             </div>

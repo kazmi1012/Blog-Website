@@ -65,6 +65,10 @@ class HomeView(ListView):
     model = Post
     template_name ='posts/index.html'
     context_object_name = 'posts'
+    ##### BUG FIX 5: there was no ordering here, so the home page showed the oldest posts first
+    ##### the old home function had order_by('-id') but we lost it when we changed to ListView
+    ##### the minus sign means descending, so the newest post comes first
+    ordering = ['-id']
     paginate_by =4 
 
      
@@ -141,20 +145,39 @@ class PostView(DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['form'] = CommentForm()
+        ##### BUG FIX 2 (part 1): original code:
+        # context['form'] = CommentForm()
+        ##### this always made a new blank form, so the errors of a wrong form were lost
+        ##### now we make a blank form only if post() did not already give us a form
+        if 'form' not in context:
+            context['form'] = CommentForm()
         context['comments'] =self.object.comment_set.all()
         return context
 
     def post(self, request, pk):
+        ##### BUG FIX 1: this check was missing, so commenting without login gave a 500 error
+        ##### request.user is AnonymousUser when not logged in, but comment.user needs a real User
+        ##### now we send them to the login page
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+
         self.object = self.get_object()
         form = CommentForm(request.POST)
-        if form.is_valid:
+        ##### BUG FIX 2 (part 2): original code:
+        # if form.is_valid:
+        ##### without () we dont call the method, and a method itself is always True
+        ##### so an empty comment also went to form.save() and gave a 500 error
+        if form.is_valid():
             comment= form.save(commit=False)
             comment.post = self.object
             comment.user = request.user
             comment.save()
             posturl = reverse('post', args=[self.object.id])
             return HttpResponseRedirect(posturl)
+
+        ##### BUG FIX 2 (part 3): there was no code here for a form which is not valid
+        ##### a view must always return a response, so we show the page again with the errors
+        return self.render_to_response(self.get_context_data(form=form))
         
 def id_redirect(request, id):
 
@@ -165,7 +188,11 @@ def id_redirect(request, id):
 
 
 def Tags(request, id):
-     tag = Tag.objects.get(id=id)
+     ##### BUG FIX 4: original code:
+     # tag = Tag.objects.get(id=id)
+     ##### get() raises DoesNotExist if there is no such tag, and that gave a 500 error
+     ##### get_object_or_404 shows the 404 page instead
+     tag = get_object_or_404(Tag, id=id)
      return render(request, 'posts/tags.html', {'tags':tag.post_set.all()})
 
 def all_tags(request):
@@ -192,9 +219,18 @@ class SearchView(ListView):
 
     def get_queryset(self):
         query = self.request.GET.get('query', None)
-        if query is not None:
-            posts = Post.objects.filter(Q(post_title__icontains=query) | Q(post_content__icontains=query))
-            return posts
+        ##### BUG FIX 3: original code:
+        # if query is not None:
+        #     posts = Post.objects.filter(Q(post_title__icontains=query) | Q(post_content__icontains=query))
+        #     return posts
+        ##### if we open /search/ without a query, this returned None and the paginator cant count None, so it gave a 500 error
+        ##### get_queryset should always return a queryset, and none() is an empty queryset
+        ##### we also added order_by('-id') so the newest posts come first and the pages stay in the same order
+        if query is None:
+            return Post.objects.none()
+        return Post.objects.filter(
+            Q(post_title__icontains=query) | Q(post_content__icontains=query)
+        ).order_by('-id')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
