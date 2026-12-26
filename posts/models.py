@@ -21,7 +21,14 @@ class post(models.Model):
     ##### SET_NULL: if the user is deleted we keep the post and only make the author empty (CASCADE would delete the post too)
     ##### related_name: lets us write user.posts.all() instead of user.post_set.all()
     author = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='posts')
-    published_date = models.DateTimeField(auto_now=True)
+    ##### BUG FIX 7: original code:
+    # published_date = models.DateTimeField(auto_now=True)
+    ##### auto_now changes the date every time we save, so editing an old post made it look new
+    ##### auto_now_add sets the date only once, when the post is created
+    published_date = models.DateTimeField(auto_now_add=True)
+    ##### NEW: here we do want auto_now, cause this is the date of the last edit
+    ##### null=True cause old posts have no value for this new column
+    updated_date = models.DateTimeField(auto_now=True, null=True)
     tags = models.ManyToManyField(Tag)
     post_image = models.ImageField(upload_to= 'Post', default='Post/1.png')
     

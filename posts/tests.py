@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import Comment, Tag, post as Post
 
@@ -84,6 +87,23 @@ class AuthorTests(TestCase):
         alice.delete()
         post.refresh_from_db()
         self.assertIsNone(post.author)
+
+
+##### BUG FIX 7: editing a post should change updated_date but not published_date
+class PostDateTests(TestCase):
+    def test_edit_changes_only_updated_date(self):
+        post = Post.objects.create(post_title='Hello', post_content='x')
+        # update() does not use auto_now, so we can pretend the post is 5 days old
+        old_date = timezone.now() - timedelta(days=5)
+        Post.objects.filter(id=post.id).update(published_date=old_date, updated_date=old_date)
+
+        post.refresh_from_db()
+        post.post_title = 'Edited'
+        post.save()
+
+        post.refresh_from_db()
+        self.assertEqual(post.published_date, old_date)
+        self.assertGreater(post.updated_date, old_date)
 
 
 class TagTests(TestCase):
