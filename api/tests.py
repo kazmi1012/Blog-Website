@@ -1,6 +1,5 @@
 import tempfile
 from io import BytesIO
-
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile

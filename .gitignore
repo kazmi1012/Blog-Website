@@ -4,6 +4,7 @@ venv/
 .venv/
 env/
 .env
+staticfiles/
 db.sqlite3
 db.sqlite3.bak
 *.sqlite3

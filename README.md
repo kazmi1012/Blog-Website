@@ -33,6 +33,8 @@ This is a blog website I made with Django while learning it. Users can make an a
 
 ## How to run it
 
+You need Python 3.12 or newer.
+
 ```bash
 git clone https://github.com/kazmi1012/Blog-Website.git
 cd Blog-Website
