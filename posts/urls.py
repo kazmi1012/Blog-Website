@@ -13,6 +13,7 @@ urlpatterns = [
     path('<int:pk>/edit/', views.PostUpdateView.as_view(), name='post-edit'),
     path('<int:pk>/delete/', views.PostDeleteView.as_view(), name='post-delete'),
     path('tags/<int:id>/', views.Tags, name='tag'),
+    path('category/<int:id>/', views.category_posts, name='category'),
     path('all-tags/', views.all_tags, name='all-tags'),
     # path('search/', views.search, name='search'),
     path('search/', views.SearchView.as_view(), name='search'),

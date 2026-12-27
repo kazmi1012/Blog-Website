@@ -1,10 +1,4 @@
+from .models import Category
+
 def categories(request):
-
-    categories =[
-    "Technology",
-    "Science",
-    "Health",
-    "Education",
-]
-
-    return ({"categories": categories})
+    return {"categories": Category.objects.all()}

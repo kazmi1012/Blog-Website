@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+
+{% block body %}
+    <h1 class="my-3">{{ category.name }}</h1>
+    <div class="row">
+        {% for post in posts %}
+            {% include 'posts/includes/postcard.html' %}
+        {% empty %}
+            <p class="text-body-secondary">No posts in this category yet.</p>
+        {% endfor %}
+    </div>
+{% endblock body %}

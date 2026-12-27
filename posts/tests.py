@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Comment, Tag, post as Post
+from .models import Category, Comment, Tag, post as Post
 
 
 ##### testing the comment part, user who is not logged in should not be able to comment
@@ -185,3 +185,34 @@ class TagTests(TestCase):
     def test_missing_tag_gives_404(self):
         response = self.client.get(reverse('tag', args=[999]))
         self.assertEqual(response.status_code, 404)
+
+
+class CategoryTests(TestCase):
+    def setUp(self):
+        self.python = Category.objects.create(name='Python')
+        self.git = Category.objects.create(name='Git')
+        self.post = Post.objects.create(post_title='Snakes', post_content='x', category=self.python)
+        Post.objects.create(post_title='Branches', post_content='x', category=self.git)
+
+    def test_menu_links_to_category_pages(self):
+        response = self.client.get(reverse('home'))
+        for category in [self.python, self.git]:
+            self.assertContains(response, f'href="{reverse("category", args=[category.id])}">{category.name}</a>')
+
+    def test_category_page_shows_only_its_posts(self):
+        response = self.client.get(reverse('category', args=[self.python.id]))
+        self.assertContains(response, 'Snakes')
+        self.assertNotContains(response, 'Branches')
+
+    def test_missing_category_gives_404(self):
+        self.assertEqual(self.client.get(reverse('category', args=[999])).status_code, 404)
+
+    def test_deleting_category_keeps_the_post(self):
+        self.python.delete()
+        self.post.refresh_from_db()
+        self.assertIsNone(self.post.category)
+
+    def test_user_can_choose_category_for_new_post(self):
+        self.client.force_login(User.objects.create_user('alice', password='pass12345!'))
+        self.client.post(reverse('post-create'), {'post_title': 'New', 'post_content': 'x', 'category': self.git.id})
+        self.assertEqual(Post.objects.get(post_title='New').category, self.git)
